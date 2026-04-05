@@ -1,0 +1,39 @@
+[ENABLE]
+// Verification hook:
+//   CrimsonDesert.exe+79A2B90  (sub_1479A2B90)
+//
+// Mode:
+//   evade_2b90_verify_mode db 1  -> force return true
+//   evade_2b90_verify_mode db 0  -> force return false
+//
+// Goal:
+//   Check whether this outer gate is closer than 0x141091610 to the real JustEvade gate.
+
+assert(CrimsonDesert.exe+79A2B90,40 53 48 83 EC 30)
+
+alloc(newmem,$100,CrimsonDesert.exe+79A2B90)
+label(return)
+label(evade_2b90_verify_mode)
+
+registersymbol(evade_2b90_verify_mode)
+
+newmem:
+  movzx eax,byte ptr [evade_2b90_verify_mode]
+  ret
+
+evade_2b90_verify_mode:
+  db 1
+
+CrimsonDesert.exe+79A2B90:
+  jmp newmem
+  db 90
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+79A2B90:
+  db 40 53 48 83 EC 30
+
+unregistersymbol(evade_2b90_verify_mode)
+dealloc(newmem)

@@ -1,0 +1,75 @@
+[ENABLE]
+// Widen the real overlap window inside sub_140677680
+//
+// Target block:
+//   1406777D3  movss xmm0,[r9+20]   ; current_start
+//   1406777D9  movss xmm3,[r9+24]   ; current_end
+//   1406777DF  comiss xmm0,xmm3
+//   1406777E2  movss xmm1,[rax+4]   ; event_end
+//   1406777E7  movss xmm2,[rax]     ; event_start
+//
+// This script expands both sides before the original comparisons:
+// - current window  => [start-expand_current, end+expand_current]
+// - event window    => [start-expand_event,  end+expand_event]
+//
+// Default values are conservative compared to the old replay approach.
+// Tune in CE if needed.
+
+assert(CrimsonDesert.exe+6777D3,F3 41 0F 10 41 20 F3 41 0F 10 59 24 0F 2F C3 F3 0F 10 48 04 F3 0F 10 10)
+
+alloc(newmem,$200,CrimsonDesert.exe+6777D3)
+label(return)
+label(expand_current)
+label(expand_event)
+
+registersymbol(expand_current)
+registersymbol(expand_event)
+
+newmem:
+  movss xmm0,dword ptr [r9+20]
+  movss xmm3,dword ptr [r9+24]
+  subss xmm0,[expand_current]
+  addss xmm3,[expand_current]
+  comiss xmm0,xmm3
+  movss xmm1,dword ptr [rax+4]
+  movss xmm2,dword ptr [rax]
+  subss xmm2,[expand_event]
+  addss xmm1,[expand_event]
+  jmp return
+
+expand_current:
+  dd (float)0.080
+expand_event:
+  dd (float)0.080
+
+CrimsonDesert.exe+6777D3:
+  jmp newmem
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+6777D3:
+  db F3 41 0F 10 41 20 F3 41 0F 10 59 24 0F 2F C3 F3 0F 10 48 04 F3 0F 10 10
+
+unregistersymbol(expand_current)
+unregistersymbol(expand_event)
+dealloc(newmem)

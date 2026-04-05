@@ -1,0 +1,89 @@
+[ENABLE]
+// Test target:
+//   CrimsonDesert.exe+BACF250  (sub_14BACF250)
+// Idea:
+//   When this comparator is hit, arm a short latch window.
+//   While the latch is active, force AL=1 and return immediately.
+//
+// Tunable:
+//   just_guard_latch_window_ms (default 250)
+
+assert(CrimsonDesert.exe+BACF250,48 89 5C 24 10)
+
+alloc(newmem,$400,CrimsonDesert.exe+BACF250)
+alloc(just_guard_latch_data,$100)
+
+label(code)
+label(return)
+label(active)
+label(inactive)
+label(just_guard_latch_window_ms)
+label(just_guard_latch_expire_ms)
+
+registersymbol(just_guard_latch_window_ms)
+registersymbol(just_guard_latch_expire_ms)
+
+newmem:
+  push rax
+  push rcx
+  push rdx
+  push r8
+  push r9
+  push r10
+  push r11
+  sub rsp,20
+  call kernel32.GetTickCount64
+  mov rdx,[just_guard_latch_expire_ms]
+  cmp rax,rdx
+  jb active
+
+inactive:
+  mov rdx,[just_guard_latch_window_ms]
+  add rax,rdx
+  mov [just_guard_latch_expire_ms],rax
+  add rsp,20
+  pop r11
+  pop r10
+  pop r9
+  pop r8
+  pop rdx
+  pop rcx
+  pop rax
+
+code:
+  mov [rsp+10],rbx
+  jmp return
+
+active:
+  add rsp,20
+  pop r11
+  pop r10
+  pop r9
+  pop r8
+  pop rdx
+  pop rcx
+  pop rax
+  mov al,01
+  ret
+
+align 8
+just_guard_latch_window_ms:
+  dq 250
+just_guard_latch_expire_ms:
+  dq 0
+
+CrimsonDesert.exe+BACF250:
+  jmp newmem
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+BACF250:
+  db 48 89 5C 24 10
+
+unregistersymbol(just_guard_latch_window_ms)
+unregistersymbol(just_guard_latch_expire_ms)
+
+dealloc(newmem)
+dealloc(just_guard_latch_data)

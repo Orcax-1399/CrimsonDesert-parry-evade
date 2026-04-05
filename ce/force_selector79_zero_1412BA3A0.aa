@@ -1,0 +1,33 @@
+[ENABLE]
+// Force selector79 mirror to zero
+//
+// Target:
+//   CrimsonDesert.exe+12BA46F
+//   sub_1412BA3A0
+//
+// Current finding:
+// - selector79 is mirrored here:
+//     movzx r10d, byte ptr [rax+0EE]
+//     mov   [rbx+79], r10b
+// - Empty roll samples show selector79 = 1
+// - Just evade samples show selector79 = 0
+//
+// This script does NOT touch the source object.
+// It only forces the mirrored local selector79 to 0.
+//
+// Purpose:
+// - verify whether selector79 is upstream enough to affect evade behavior
+// - if empty roll starts behaving closer to threat-aware evade,
+//   this mirror layer matters
+// - if behavior is still mostly unchanged,
+//   selector79 is only a coarse classifier, not the real reward gate
+
+assert(CrimsonDesert.exe+12BA46F,44 0F B6 90 EE 00 00 00)
+
+CrimsonDesert.exe+12BA46F:
+  db 45 33 D2 90 90 90 90 90
+
+[DISABLE]
+
+CrimsonDesert.exe+12BA46F:
+  db 44 0F B6 90 EE 00 00 00

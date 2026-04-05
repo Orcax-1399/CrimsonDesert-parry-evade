@@ -1,0 +1,157 @@
+[ENABLE]
+// Player1-scoped unified just-result latch, mature-only variant
+//
+// Difference from the normal latch:
+// - only arms the latch when guard_extra or evade_extra is already 1
+// - skips caching the early candidate phase (id!=0 but extra==0)
+//
+// Why:
+// - trace showed each active segment has two phases:
+//   1) candidate phase: id!=0, extra==0
+//   2) mature phase:    id!=0, extra==1
+// - user test with huge replay strongly suggests only part of the replay is
+//   truly legal/consumable
+// - this script tries to keep only the mature sub-state
+
+assert(CrimsonDesert.exe+7F78B7,0F B6 44 24 30 41 88 85 2B 02 00 00 41 89 B5 38 02 00 00 41 89 BD 3C 02 00 00 0F B6 44 24 31 41 88 85 40 02 00 00 0F B6 44 24 32 41 88 85 41 02 00 00)
+
+alloc(newmem,$400,CrimsonDesert.exe+7F78B7)
+label(return)
+label(player1_actor_id)
+label(guard_latch_frames)
+label(evade_latch_frames)
+label(result_latch_left)
+label(cached_has_any)
+label(guard_cached_id)
+label(evade_cached_id)
+label(guard_cached_extra)
+label(evade_cached_extra)
+label(apply_original)
+label(check_gate)
+label(cache_current)
+label(restore_cached)
+label(done)
+
+registersymbol(player1_actor_id)
+registersymbol(guard_latch_frames)
+registersymbol(evade_latch_frames)
+registersymbol(result_latch_left)
+registersymbol(cached_has_any)
+registersymbol(guard_cached_id)
+registersymbol(evade_cached_id)
+
+newmem:
+  push rax
+  push rcx
+  push rdx
+  push r8
+  push r9
+
+apply_original:
+  movzx eax,byte ptr [rsp+58]
+  mov [r13+22B],al
+  mov [r13+238],esi
+  mov [r13+23C],edi
+  movzx eax,byte ptr [rsp+59]
+  mov [r13+240],al
+  movzx eax,byte ptr [rsp+5A]
+  mov [r13+241],al
+
+check_gate:
+  mov rcx,[r13+08]
+  test rcx,rcx
+  je done
+  mov edx,[rcx+60]
+  test edx,edx
+  je done
+  cmp dword ptr [player1_actor_id],0
+  jne @f
+  mov [player1_actor_id],edx
+@@:
+  cmp edx,[player1_actor_id]
+  jne done
+
+  cmp byte ptr [rsp+59],0
+  jne cache_current
+  cmp byte ptr [rsp+5A],0
+  jne cache_current
+
+restore_cached:
+  cmp dword ptr [result_latch_left],0
+  jle done
+  dec dword ptr [result_latch_left]
+  mov al,[cached_has_any]
+  mov [r13+22B],al
+  mov eax,[guard_cached_id]
+  mov [r13+238],eax
+  mov eax,[evade_cached_id]
+  mov [r13+23C],eax
+  mov al,[guard_cached_extra]
+  mov [r13+240],al
+  mov al,[evade_cached_extra]
+  mov [r13+241],al
+  jmp done
+
+cache_current:
+  mov al,[rsp+58]
+  mov [cached_has_any],al
+  mov [guard_cached_id],esi
+  mov [evade_cached_id],edi
+  mov al,[rsp+59]
+  mov [guard_cached_extra],al
+  mov al,[rsp+5A]
+  mov [evade_cached_extra],al
+  mov eax,[guard_latch_frames]
+  mov edx,[evade_latch_frames]
+  cmp edx,eax
+  cmova eax,edx
+  mov [result_latch_left],eax
+
+done:
+  pop r9
+  pop r8
+  pop rdx
+  pop rcx
+  pop rax
+  jmp return
+
+player1_actor_id:
+  dd 0
+guard_latch_frames:
+  dd 16
+evade_latch_frames:
+  dd 16
+result_latch_left:
+  dd 0
+cached_has_any:
+  db 0
+  db 0 0 0
+guard_cached_id:
+  dd 0
+evade_cached_id:
+  dd 0
+guard_cached_extra:
+  db 0
+evade_cached_extra:
+  db 0
+  db 0 0
+
+CrimsonDesert.exe+7F78B7:
+  jmp newmem
+  db 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+7F78B7:
+  db 0F B6 44 24 30 41 88 85 2B 02 00 00 41 89 B5 38 02 00 00 41 89 BD 3C 02 00 00 0F B6 44 24 31 41 88 85 40 02 00 00 0F B6 44 24 32 41 88 85 41 02 00 00
+
+unregistersymbol(player1_actor_id)
+unregistersymbol(guard_latch_frames)
+unregistersymbol(evade_latch_frames)
+unregistersymbol(result_latch_left)
+unregistersymbol(cached_has_any)
+unregistersymbol(guard_cached_id)
+unregistersymbol(evade_cached_id)
+dealloc(newmem)

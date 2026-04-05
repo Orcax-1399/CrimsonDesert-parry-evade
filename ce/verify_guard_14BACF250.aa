@@ -1,0 +1,38 @@
+[ENABLE]
+// Verification hook:
+//   CrimsonDesert.exe+BACF250  (sub_14BACF250)
+//
+// Mode:
+//   guard_verify_mode db 1  -> force return true
+//   guard_verify_mode db 0  -> force return false
+//
+// Goal:
+//   Check whether this comparator is close enough to the real JustGuard gate.
+
+assert(CrimsonDesert.exe+BACF250,48 89 5C 24 10)
+
+alloc(newmem,$100,CrimsonDesert.exe+BACF250)
+label(return)
+label(guard_verify_mode)
+
+registersymbol(guard_verify_mode)
+
+newmem:
+  movzx eax,byte ptr [guard_verify_mode]
+  ret
+
+guard_verify_mode:
+  db 1
+
+CrimsonDesert.exe+BACF250:
+  jmp newmem
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+BACF250:
+  db 48 89 5C 24 10
+
+unregistersymbol(guard_verify_mode)
+dealloc(newmem)

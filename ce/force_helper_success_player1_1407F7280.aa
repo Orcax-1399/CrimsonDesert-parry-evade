@@ -1,0 +1,179 @@
+[ENABLE]
+// Player1-scoped helper-success validator
+//
+// Goal:
+// - validate whether "helper returned 0" is the real blocker
+// - do NOT patch sub_140677680 itself
+// - do the smallest possible change at the two caller-side gates in sub_1407F7280
+//
+// Behavior:
+// - auto-captures the first seen self actor id as player1_actor_id
+// - only for player1:
+//   - if guard helper returned 0, optionally promote BL -> 1
+//   - if evade helper returned 0, optionally promote BL -> 1
+// - all later conditions remain native:
+//   - guard key gate
+//   - evade key gate
+//   - slot already occupied gate
+//
+// Default:
+// - helper promotion ON
+// - extra promotion OFF
+//
+// Notes:
+// - this is a validator, not a final clean patch
+// - disable other AA/Lua scripts that hook these same result/helper gates
+// - if actor capture is wrong, set player1_actor_id back to 0 and re-enable
+
+assert(CrimsonDesert.exe+7F77E0,84 DB 74 1C 80 BD 50 04 00 00 00 74 13 85 F6 75 0F)
+assert(CrimsonDesert.exe+7F7855,84 DB 74 25 80 BD 60 04 00 00 00 74 1C 4C 8D 05 97 87 80 FF 85 FF 75 18)
+
+alloc(newmem,$400,CrimsonDesert.exe+7F77E0)
+label(player1_actor_id)
+label(force_guard_on_zero)
+label(force_evade_on_zero)
+label(promote_guard_extra)
+label(promote_evade_extra)
+label(capture_player1)
+label(capture_player1_check)
+label(capture_player1_fail)
+label(guard_hook)
+label(guard_done)
+label(guard_fail)
+label(guard_continue)
+label(evade_hook)
+label(evade_done)
+label(evade_fail)
+label(evade_continue)
+label(return_guard)
+label(return_evade)
+
+registersymbol(player1_actor_id)
+registersymbol(force_guard_on_zero)
+registersymbol(force_evade_on_zero)
+registersymbol(promote_guard_extra)
+registersymbol(promote_evade_extra)
+
+newmem:
+
+capture_player1:
+  mov rcx,[r13+08]
+  test rcx,rcx
+  je short capture_player1_fail
+  mov edx,[rcx+60]
+  test edx,edx
+  je short capture_player1_fail
+  cmp dword ptr [player1_actor_id],0
+  jne short capture_player1_check
+  mov [player1_actor_id],edx
+capture_player1_check:
+  cmp edx,[player1_actor_id]
+  jne short capture_player1_fail
+  mov al,1
+  ret
+capture_player1_fail:
+  xor al,al
+  ret
+
+guard_hook:
+  push rax
+  push rcx
+  push rdx
+  call capture_player1
+  test al,al
+  jz short guard_done
+  cmp byte ptr [force_guard_on_zero],0
+  je short guard_done
+  test bl,bl
+  jnz short guard_done
+  mov bl,1
+  cmp byte ptr [promote_guard_extra],0
+  je short guard_done
+  mov byte ptr [rbp+458],1
+guard_done:
+  pop rdx
+  pop rcx
+  pop rax
+  test bl,bl
+  jz short guard_fail
+  cmp byte ptr [rbp+450],0
+  jz short guard_fail
+  test esi,esi
+  jnz short guard_fail
+  jmp guard_continue
+
+guard_fail:
+  jmp CrimsonDesert.exe+7F7800
+
+guard_continue:
+  jmp CrimsonDesert.exe+7F77F1
+
+evade_hook:
+  push rax
+  push rcx
+  push rdx
+  call capture_player1
+  test al,al
+  jz short evade_done
+  cmp byte ptr [force_evade_on_zero],0
+  je short evade_done
+  test bl,bl
+  jnz short evade_done
+  mov bl,1
+  cmp byte ptr [promote_evade_extra],0
+  je short evade_done
+  mov byte ptr [rbp+468],1
+evade_done:
+  pop rdx
+  pop rcx
+  pop rax
+  test bl,bl
+  jz short evade_fail
+  cmp byte ptr [rbp+460],0
+  jz short evade_fail
+  lea r8,[CrimsonDesert.exe]
+  test edi,edi
+  jnz short evade_fail
+  jmp evade_continue
+
+evade_fail:
+  jmp CrimsonDesert.exe+7F787E
+
+evade_continue:
+  jmp CrimsonDesert.exe+7F786D
+
+player1_actor_id:
+  dd 0
+force_guard_on_zero:
+  db 1
+force_evade_on_zero:
+  db 1
+promote_guard_extra:
+  db 0
+promote_evade_extra:
+  db 0
+
+CrimsonDesert.exe+7F77E0:
+  jmp guard_hook
+  db 90 90 90 90 90 90 90 90 90 90 90 90
+return_guard:
+
+CrimsonDesert.exe+7F7855:
+  jmp evade_hook
+  db 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90
+return_evade:
+
+[DISABLE]
+
+CrimsonDesert.exe+7F77E0:
+  db 84 DB 74 1C 80 BD 50 04 00 00 00 74 13 85 F6 75 0F
+
+CrimsonDesert.exe+7F7855:
+  db 84 DB 74 25 80 BD 60 04 00 00 00 74 1C 4C 8D 05 97 87 80 FF 85 FF 75 18
+
+unregistersymbol(player1_actor_id)
+unregistersymbol(force_guard_on_zero)
+unregistersymbol(force_evade_on_zero)
+unregistersymbol(promote_guard_extra)
+unregistersymbol(promote_evade_extra)
+dealloc(newmem)

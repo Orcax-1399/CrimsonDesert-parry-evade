@@ -1,0 +1,96 @@
+[ENABLE]
+// Widen the player-side current window at the real writer:
+//   sub_141C703C0
+//
+// Original block:
+//   141C70511  movss xmm0,[rbx+24]   ; old_end
+//   141C70516  mov rax,gs:[58]
+//   141C7051F  movss [rbx+20],xmm0   ; new_start = old_end
+//   141C70524  addss xmm0,xmm1       ; new_end   = old_end + delta
+//   141C70528  mov rcx,[rax]
+//   141C7052B  movss [rbx+24],xmm0
+//   141C70530  cmp [r13+rcx],r12b
+//
+// This script widens that sliding window directly:
+//   new_start = old_end - expand_before
+//   new_end   = old_end + delta + expand_after
+//
+// Why:
+// - Event-side forcing to [0,5] is confirmed active, but has little visible effect.
+// - That strongly suggests the real bottleneck is this current window.
+//
+// Defaults:
+// - expand_before = 0.10
+// - expand_after  = 0.10
+//
+// Notes:
+// - Disable force_event_window / overlap widen / replay scripts before testing.
+// - You can tune the two floats live in CE after enabling.
+
+assert(CrimsonDesert.exe+1C70511,F3 0F 10 43 24 65 48 8B 04 25 58 00 00 00 F3 0F 11 43 20 F3 0F 58 C1 48 8B 08 F3 0F 11 43 24 45)
+
+alloc(newmem,$200,CrimsonDesert.exe+1C70511)
+label(return)
+label(expand_before)
+label(expand_after)
+
+registersymbol(expand_before)
+registersymbol(expand_after)
+
+newmem:
+  movss xmm0,dword ptr [rbx+24]
+  mov rax,gs:[58]
+  subss xmm0,[expand_before]
+  movss dword ptr [rbx+20],xmm0
+  movss xmm0,dword ptr [rbx+24]
+  addss xmm0,xmm1
+  addss xmm0,[expand_after]
+  mov rcx,[rax]
+  movss dword ptr [rbx+24],xmm0
+  cmp byte ptr [r13+rcx],r12b
+  jmp return
+
+expand_before:
+  dd (float)0.10
+expand_after:
+  dd (float)0.10
+
+CrimsonDesert.exe+1C70511:
+  jmp newmem
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+1C70511:
+  db F3 0F 10 43 24 65 48 8B 04 25 58 00 00 00 F3 0F 11 43 20 F3 0F 58 C1 48 8B 08 F3 0F 11 43 24 45
+
+unregistersymbol(expand_before)
+unregistersymbol(expand_after)
+dealloc(newmem)

@@ -1,0 +1,82 @@
+[ENABLE]
+// Force the upstream event window inside sub_140677680
+//
+// Target block:
+//   1406777D3  movss xmm0,[r9+20]   ; current_start
+//   1406777D9  movss xmm3,[r9+24]   ; current_end
+//   1406777DF  comiss xmm0,xmm3
+//   1406777E2  movss xmm1,[rax+4]   ; event_end
+//   1406777E7  movss xmm2,[rax]     ; event_start
+//
+// What this script does:
+// - keeps current window untouched
+// - forces every candidate event window to:
+//     event_start = 0.0
+//     event_end   = 5.0
+//
+// Why:
+// - this isolates one question:
+//   "If the event side is always wide enough, does just/parry become easy?"
+// - if this still does not help much, then the bottleneck is likely not the
+//   event segment itself, but the player current window and/or later gates.
+//
+// Notes:
+// - Disable other overlap/upstream AA scripts before testing.
+// - Default end=5.0 follows the current test idea, but note:
+//   extra=1 uses the event range too, so a very large end can delay mature.
+// - If you want to test a smaller but still wide event, edit the symbols live.
+
+assert(CrimsonDesert.exe+6777D3,F3 41 0F 10 41 20 F3 41 0F 10 59 24 0F 2F C3 F3 0F 10 48 04 F3 0F 10 10)
+
+alloc(newmem,$200,CrimsonDesert.exe+6777D3)
+label(return)
+label(forced_event_start)
+label(forced_event_end)
+
+registersymbol(forced_event_start)
+registersymbol(forced_event_end)
+
+newmem:
+  movss xmm0,dword ptr [r9+20]
+  movss xmm3,dword ptr [r9+24]
+  comiss xmm0,xmm3
+  movss xmm1,dword ptr [forced_event_end]
+  movss xmm2,dword ptr [forced_event_start]
+  jmp return
+
+forced_event_start:
+  dd (float)0.0
+forced_event_end:
+  dd (float)5.0
+
+CrimsonDesert.exe+6777D3:
+  jmp newmem
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+6777D3:
+  db F3 41 0F 10 41 20 F3 41 0F 10 59 24 0F 2F C3 F3 0F 10 48 04 F3 0F 10 10
+
+unregistersymbol(forced_event_start)
+unregistersymbol(forced_event_end)
+dealloc(newmem)

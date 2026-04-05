@@ -1,0 +1,51 @@
+[ENABLE]
+// Coarse evade combo verification
+//
+// Purpose:
+// - combine two already-isolated levers
+// - selector79 local mirror forced to 0
+// - live virtual evade helper forced to return AL=0
+//
+// Interpretation:
+// - If this combination finally changes JustEvade consistency,
+//   then selector/parameter branch and spatial helper both matter.
+// - If this is still mostly ineffective,
+//   the real gate is still above these two points.
+//
+// Patch A:
+//   CrimsonDesert.exe+12BA46F
+//   movzx r10d, byte ptr [rax+0EE]
+//   ->
+//   xor r10d, r10d
+//
+// Patch B:
+//   CrimsonDesert.exe+30ADD0
+//   ->
+//   xor eax, eax
+//   ret
+
+assert(CrimsonDesert.exe+12BA46F,44 0F B6 90 EE 00 00 00)
+assert(CrimsonDesert.exe+30ADD0,48 8B C4 48 89 58 08)
+
+alloc(newmem,$100,CrimsonDesert.exe+30ADD0)
+
+newmem:
+  xor eax,eax
+  ret
+
+CrimsonDesert.exe+12BA46F:
+  db 45 33 D2 90 90 90 90 90
+
+CrimsonDesert.exe+30ADD0:
+  jmp newmem
+  db 90 90
+
+[DISABLE]
+
+CrimsonDesert.exe+12BA46F:
+  db 44 0F B6 90 EE 00 00 00
+
+CrimsonDesert.exe+30ADD0:
+  db 48 8B C4 48 89 58 08
+
+dealloc(newmem)

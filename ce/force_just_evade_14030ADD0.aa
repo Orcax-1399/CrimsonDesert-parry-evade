@@ -1,0 +1,42 @@
+[ENABLE]
+// Force JustEvade candidate gate to succeed
+//
+// Target:
+//   CrimsonDesert.exe+30ADD0  (sub_14030ADD0)
+//
+// Current finding:
+//   In live samples, JustEvade reaches 0x14030ADD0 and returns AL=0.
+//   So this script forces:
+//     xor eax,eax
+//     ret
+//
+// Expected effect:
+//   When the game actually enters the evade threat path,
+//   this should make JustEvade much easier.
+//
+// Notes:
+// - This is intentionally brute-force.
+// - Empty roll should still be limited by the outer path not entering this function.
+// - If this works, next step is a short latch version instead of permanent force.
+
+assert(CrimsonDesert.exe+30ADD0,48 8B C4 48 89 58 08)
+
+alloc(newmem,$100,CrimsonDesert.exe+30ADD0)
+label(return)
+
+newmem:
+  xor eax,eax
+  ret
+
+CrimsonDesert.exe+30ADD0:
+  jmp newmem
+  db 90 90
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+30ADD0:
+  db 48 8B C4 48 89 58 08
+
+dealloc(newmem)

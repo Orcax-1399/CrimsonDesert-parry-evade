@@ -1,0 +1,48 @@
+[ENABLE]
+// Upstream widening for JustGuard / JustEvade
+//
+// Confirmed live constants:
+//   CrimsonDesert.exe+5BDFEA8 = 0.5f
+//     used by sub_140677680 as mature-window ratio
+//     extra becomes 1 when current_end passes:
+//       event_end - (event_len * ratio)
+//
+//   CrimsonDesert.exe+5BDFE58 = 2.5f
+//     used by sub_140677680 as extra distance bonus
+//
+//   CrimsonDesert.exe+5BEDD28 = 5.0f
+//     used by sub_1407F7280 as coarse candidate radius
+//     the code squares it, so 5.0 => 25.0 range^2
+//
+// Default test values in this script:
+//   mature ratio:   0.5  -> 1.0
+//   distance bonus: 2.5  -> 8.0
+//   coarse radius:  5.0  -> 10.0
+//
+// Notes:
+// - This is cleaner than result replay, because it widens upstream conditions.
+// - If you want a milder version, lower the three replacement floats first.
+
+assert(CrimsonDesert.exe+5BDFEA8,00 00 00 3F)
+assert(CrimsonDesert.exe+5BDFE58,00 00 20 40)
+assert(CrimsonDesert.exe+5BEDD28,00 00 A0 40)
+
+CrimsonDesert.exe+5BDFEA8:
+  dd (float)1.0
+
+CrimsonDesert.exe+5BDFE58:
+  dd (float)8.0
+
+CrimsonDesert.exe+5BEDD28:
+  dd (float)10.0
+
+[DISABLE]
+
+CrimsonDesert.exe+5BDFEA8:
+  dd (float)0.5
+
+CrimsonDesert.exe+5BDFE58:
+  dd (float)2.5
+
+CrimsonDesert.exe+5BEDD28:
+  dd (float)5.0

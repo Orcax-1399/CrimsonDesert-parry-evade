@@ -1,0 +1,40 @@
+[ENABLE]
+// Verification hook:
+//   CrimsonDesert.exe+1091610  (sub_141091610)
+//
+// Mode:
+//   evade_610_verify_mode db 1  -> force return true
+//   evade_610_verify_mode db 0  -> force return false
+//
+// Goal:
+//   Check whether this helper is close enough to the real JustEvade gate,
+//   and verify its polarity.
+
+assert(CrimsonDesert.exe+1091610,48 8B C4 48 89 58 10)
+
+alloc(newmem,$100,CrimsonDesert.exe+1091610)
+label(return)
+label(evade_610_verify_mode)
+
+registersymbol(evade_610_verify_mode)
+
+newmem:
+  movzx eax,byte ptr [evade_610_verify_mode]
+  ret
+
+evade_610_verify_mode:
+  db 1
+
+CrimsonDesert.exe+1091610:
+  jmp newmem
+  db 90 90
+
+return:
+
+[DISABLE]
+
+CrimsonDesert.exe+1091610:
+  db 48 8B C4 48 89 58 10
+
+unregistersymbol(evade_610_verify_mode)
+dealloc(newmem)
