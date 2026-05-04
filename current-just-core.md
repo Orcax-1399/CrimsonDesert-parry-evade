@@ -57,21 +57,22 @@ The mainline branch therefore rolls back to the broader assist model and keeps o
 The upstream function still used as the control point is:
 
 ```cpp
-bool __fastcall sub_140678D80(__int64 a1, float *a2, float a3, char a4, bool *a5);
+bool __fastcall sub_1406A1D50(__int64 a1, float *a2, float a3, char a4, bool *a5);
 ```
 
 Confirmed semantics:
 
 - `a4 = 1` means guard
 - `a4 = 0` means evade
-- the final native distance compare is still near `0x140679067`
+- the final native distance compare is still near `0x1406A209F`
+- previous pre-update control point was `sub_140678D80`
 
 ## Active Hooks
 
 The current branch installs:
 
 - player pointer/status capture
-- inline hook on `sub_140678D80`
+- inline hook on `sub_1406A1D50`
 - mid-hook on the final distance compare
 
 The branch does not install the old overlap/timing capture hook anymore.

@@ -289,8 +289,18 @@ PlayerPointerCaptureTarget ScanForPlayerPointerCapture() {
 uintptr_t ScanForJustCoreFunction() {
     static constexpr PatternDefinition kPatterns[] = {
         {
+            "prologue-current",
+            "48 8B C4 ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 78 29 40 ?? 41 B8 02 00 00 00",
+            0,
+        },
+        {
+            "body-current",
+            "C5 78 29 40 ?? 41 B8 02 00 00 00 44 39 05 ?? ?? ?? ?? 4C 8B FA",
+            -13,
+        },
+        {
             "primary",
-            "48 8B C4 55 41 56 48 81 EC 88 00 00 00 44 0F 29 40 B8 45 32 DB",
+            "48 8B C4 41 56 41 57 48 81 EC 98 00 00 00 C5 78 29 40 A8 41 B8 02 00 00 00",
             0,
         },
     };
@@ -313,8 +323,8 @@ uintptr_t ScanForJustDistanceFinalCompareAccess() {
     static constexpr PatternDefinition kPatterns[] = {
         {
             "primary",
-            "F3 0F 58 15 ? ? ? ? F3 0F 59 C0 F3 0F 59 C9 F3 0F 59 D2 F3 0F 58 C1 0F 2F C2",
-            24,
+            "C5 F2 58 C8 C5 E2 59 DB C5 F8 2F CB 77 ? B0 01",
+            0,
         },
     };
 
